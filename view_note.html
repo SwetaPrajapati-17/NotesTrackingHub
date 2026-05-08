@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Reading: {{ note.title }}</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script defer src="{{ url_for('static', filename='js/face_script.js') }}"></script>
+    <style>
+        body { font-family: Arial, sans-serif; display: flex; margin: 0; padding: 0; background-color: #f4f4f9; height: 100vh; }
+        .document-area { width: 70%; height: 100%; border-right: 2px solid #ddd; }
+        .camera-area { width: 30%; padding: 20px; text-align: center; background: white; box-sizing: border-box; }
+        iframe { width: 100%; height: 100%; border: none; }
+        video { width: 100%; border-radius: 8px; border: 3px solid #333; background: #000; margin-top: 15px; }
+        .emotion-box { margin-top: 20px; padding: 15px; background: #e2e3e5; border-radius: 8px; font-size: 18px; }
+        .back-btn { display: inline-block; margin-top: 20px; padding: 10px 20px; background: #d9534f; color: white; text-decoration: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="document-area">
+        {% if note.file_type in ['pdf', 'jpg', 'jpeg', 'png'] %}
+            <iframe src="{{ url_for('static', filename='uploads/' + note.filename) }}"></iframe>
+        {% else %}
+            <div style="padding: 30px; text-align: center;">
+                <h3>Browser can't preview this file type directly.</h3>
+                <a href="{{ url_for('static', filename='uploads/' + note.filename) }}" target="_blank">Click to Download/Open</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="camera-area">
+        <h3>Live AI Feedback</h3>
+        <p>Reading: <strong>{{ note.title }}</strong></p>
+        
+        <video id="video" autoplay muted></video>
+        
+        <div class="emotion-box">
+            Status: <br>
+           <div id="emotion-status" style="margin-top: 10px;">Loading AI...</div>
+        </div>
+         <div style="background: #eef2f5; padding: 15px; border-radius: 8px; margin-top: 20px;">
+            <h4 style="margin-top: 0; color: #333;">🔊 AI Audio Reader</h4>
+            <button id="playBtn" style="background: #5cb85c; color: white; padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer;">▶ Play</button>
+            <button id="pauseBtn" style="background: #f0ad4e; color: white; padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer;">⏸ Pause</button>
+            <button id="stopBtn" style="background: #d9534f; color: white; padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer;">⏹ Stop</button>
+        </div>
+
+        <div id="pdf-text" style="display:none;">{{ extracted_text }}</div>
+
+        <script>
+            // AI Voice Reader Logic
+            const playBtn = document.getElementById('playBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const textToRead = document.getElementById('pdf-text').innerText;
+
+            let utterance = new SpeechSynthesisUtterance(textToRead);
+            utterance.lang = 'en-US'; // English awaz
+            utterance.rate = 0.9;     // Padhne ki speed (1.0 normal hai)
+            utterance.pitch = 1.0;    // Awaz ka bhari-pan
+
+            playBtn.addEventListener('click', () => {
+                if(speechSynthesis.paused) {
+                    speechSynthesis.resume(); // Agar ruka hua tha, toh aage badho
+                } else {
+                    speechSynthesis.cancel(); // Pehla sab clear karo
+                    speechSynthesis.speak(utterance); // Naya shuru karo
+                }
+            });
+
+            pauseBtn.addEventListener('click', () => {
+                if(speechSynthesis.speaking) {
+                    speechSynthesis.pause();
+                }
+            });
+
+            stopBtn.addEventListener('click', () => {
+                speechSynthesis.cancel(); // Bolna band karo
+            });
+        </script>
+        <a href="/dashboard" class="back-btn">Back to Dashboard</a>
+        
+        <input type="hidden" id="note_id" value="{{ note.id }}">
+    </div>
+</body>
+</html>
